@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useChat } from '@/hooks/useChat'
 import { useConversations } from '@/hooks/useConversations'
+import { focusMainIfLost } from '@/lib/focus'
 import { ConversationList } from './ConversationList'
 
 // Connects the list to the saved conversations.
@@ -13,6 +14,7 @@ export function ConversationHistory({ onNavigate }: { onNavigate?: (() => void) 
   const handleDelete = async (id: string) => {
     if (!(await remove(id))) return
     forget(id)
+    focusMainIfLost()
     // Leave the page of a conversation that no longer exists.
     if (window.location.pathname === `/chat/${id}`) void navigate('/chat')
   }

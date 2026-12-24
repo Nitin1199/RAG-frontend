@@ -67,6 +67,7 @@ function NewChat() {
       />
       <Composer
         ref={composer}
+        focusOnMount="always"
         value={draft}
         onChange={setDraft}
         onSend={(question) => void send(question)}
@@ -124,6 +125,7 @@ function Conversation({ id }: { id: string }) {
         }
       />
       <Composer
+        focusOnMount="if-lost"
         value={draft}
         onChange={setDraft}
         isSending={thread?.isResponding ?? false}

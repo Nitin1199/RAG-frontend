@@ -15,7 +15,7 @@ export function UserManagementPage() {
       <Tabs value={status} onValueChange={(value) => setParams({ status: value }, { replace: true })}>
         <TabsList aria-label="Account status">
           {USER_STATUSES.map((value) => (
-            <TabsTrigger key={value} value={value}>
+            <TabsTrigger key={value} value={value} className="text-muted-foreground data-active:text-foreground">
               {labels[value]}
             </TabsTrigger>
           ))}

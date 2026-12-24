@@ -21,10 +21,11 @@ interface AccessDialogProps {
   // Rejects only for errors to be shown in the form.
   onSubmit: (access: AccessInput) => Promise<void>
   onClose: () => void
+  onCloseAutoFocus: (event: Event) => void
 }
 
 // Confirms activation or reactivation and collects the access to assign.
-export function AccessDialog({ user, mode, onSubmit, onClose }: AccessDialogProps) {
+export function AccessDialog({ user, mode, onSubmit, onClose, onCloseAutoFocus }: AccessDialogProps) {
   const [businessUnit, setBusinessUnit] = useState(user.businessUnit === 'Unassigned' ? '' : user.businessUnit)
   const [isEmployee, setEmployee] = useState(false)
   const [groups, setGroups] = useState('')
@@ -35,7 +36,11 @@ export function AccessDialog({ user, mode, onSubmit, onClose }: AccessDialogProp
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const parsed = parseAccessForm(businessUnit, isEmployee, groups)
-    if ('errors' in parsed) return setErrors(parsed.errors)
+    if ('errors' in parsed) {
+      setErrors(parsed.errors)
+      document.getElementById(parsed.errors.businessUnit ? 'businessUnit' : 'accessGroups')?.focus()
+      return
+    }
 
     setErrors({})
     setSaving(true)
@@ -50,7 +55,7 @@ export function AccessDialog({ user, mode, onSubmit, onClose }: AccessDialogProp
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isSaving && onClose()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle className="break-words">
             {verb} {displayName(user)}?
@@ -69,7 +74,10 @@ export function AccessDialog({ user, mode, onSubmit, onClose }: AccessDialogProp
               id="businessUnit"
               value={businessUnit}
               maxLength={LIMITS.businessUnit}
-              onChange={(event) => setBusinessUnit(event.target.value)}
+              onChange={(event) => {
+                setBusinessUnit(event.target.value)
+                setErrors(({ businessUnit: _cleared, ...rest }) => rest)
+              }}
               aria-invalid={Boolean(errors.businessUnit)}
               aria-describedby="businessUnit-help"
               placeholder="Engineering"
@@ -95,7 +103,10 @@ export function AccessDialog({ user, mode, onSubmit, onClose }: AccessDialogProp
             <Input
               id="accessGroups"
               value={groups}
-              onChange={(event) => setGroups(event.target.value)}
+              onChange={(event) => {
+                setGroups(event.target.value)
+                setErrors(({ accessGroups: _cleared, ...rest }) => rest)
+              }}
               aria-invalid={Boolean(errors.accessGroups)}
               aria-describedby="accessGroups-help"
               placeholder="engineering-team, ai-project"

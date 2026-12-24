@@ -51,7 +51,8 @@ api.interceptors.response.use(undefined, (error: unknown) => {
 
   // /api/me reports these itself; asking for it again from here would loop.
   const url = isAxiosError(error) ? error.config?.url : undefined
-  if (url !== '/api/me' && (apiError.kind === 'unprovisioned' || apiError.kind === 'permission')) {
+  const lostAdmin = apiError.status === 403 && apiError.message === 'Administrator access required.'
+  if (url !== '/api/me' && (lostAdmin || apiError.kind === 'unprovisioned' || apiError.kind === 'permission')) {
     auth?.onAccessChanged()
   }
   return Promise.reject(apiError)

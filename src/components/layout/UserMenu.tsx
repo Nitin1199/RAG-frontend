@@ -17,7 +17,8 @@ export function UserMenu() {
   const displayName = user ? (user.name ?? user.email ?? 'Account') : 'Not signed in'
 
   return (
-    <DropdownMenu>
+    // Not modal: a small menu should not hide the rest of the page from screen readers.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-10 gap-2 px-1.5" aria-label={`Account menu: ${displayName}`}>
           <Avatar>

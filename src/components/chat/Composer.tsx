@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type Ref } from 'react'
 import { ArrowUp, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,9 +16,20 @@ interface ComposerProps {
   // Explains why there is no onSend.
   unavailableHint?: string
   ref?: Ref<HTMLTextAreaElement>
+  // 'if-lost' leaves focus alone when the user has it somewhere.
+  focusOnMount?: 'always' | 'if-lost'
 }
 
-export function Composer({ value, onChange, onSend, isSending = false, unavailableHint, ref }: ComposerProps) {
+export function Composer({ value, onChange, onSend, isSending = false, unavailableHint, ref, focusOnMount }: ComposerProps) {
+  const form = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    // Not on touch screens, where focusing opens the keyboard.
+    if (!focusOnMount || !window.matchMedia('(pointer: fine)').matches) return
+    if (focusOnMount === 'if-lost' && document.activeElement !== document.body) return
+    form.current?.querySelector('textarea')?.focus()
+  }, [focusOnMount])
+
   const question = value.trim()
   const canSend = Boolean(onSend) && !isSending && question.length > 0
 
@@ -35,10 +46,13 @@ export function Composer({ value, onChange, onSend, isSending = false, unavailab
 
   return (
     <form
+      ref={form}
       className="mx-auto w-full max-w-3xl px-4 pb-4"
       onSubmit={(event) => {
         event.preventDefault()
         send()
+        // The send button is disabled now, which would drop keyboard focus.
+        form.current?.querySelector('textarea')?.focus()
       }}
     >
       <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-md focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">

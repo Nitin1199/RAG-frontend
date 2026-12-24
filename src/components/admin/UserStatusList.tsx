@@ -17,6 +17,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useReturnFocus } from '@/hooks/useReturnFocus'
+import { focusMainIfLost } from '@/lib/focus'
 import type { AccessInput, AdminUser, ListStatus, StatusChangeResult } from '@/types/admin'
 import { AccessDialog } from './AccessDialog'
 import { useUserList } from './useUserList'
@@ -37,9 +39,16 @@ export function UserStatusList({ status }: { status: ListStatus }) {
   const [editing, setEditing] = useState<AdminUser | null>(null)
   const [deactivating, setDeactivating] = useState<AdminUser | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const focus = useReturnFocus()
+
+  const openDialog = (show: (user: AdminUser) => void, user: AdminUser) => {
+    focus.remember()
+    show(user)
+  }
 
   const succeeded = (user: AdminUser, result: StatusChangeResult, done: string) => {
     list.drop(user.userId)
+    focusMainIfLost()
     toast.success(`${displayName(user)} was ${done}.`)
     if (!result.auditRecorded) {
       toast.warning('The change was made, but its audit entry is not written yet. The server will retry.')
@@ -101,7 +110,7 @@ export function UserStatusList({ status }: { status: ListStatus }) {
   const actionFor = (user: AdminUser) => {
     if (status !== 'active') {
       return (
-        <Button size="lg" onClick={() => setEditing(user)}>
+        <Button size="lg" onClick={() => openDialog(setEditing, user)}>
           {status === 'pending' ? 'Activate' : 'Reactivate'}
         </Button>
       )
@@ -112,7 +121,7 @@ export function UserStatusList({ status }: { status: ListStatus }) {
     if (reason) return <span className="text-xs text-muted-foreground">{reason}: cannot deactivate</span>
     const busy = busyId === user.userId
     return (
-      <Button size="lg" variant="destructive" disabled={busyId !== null} onClick={() => setDeactivating(user)}>
+      <Button size="lg" variant="destructive" disabled={busyId !== null} onClick={() => openDialog(setDeactivating, user)}>
         {busy && <LoaderCircle className="animate-spin" />}
         Deactivate
       </Button>
@@ -166,11 +175,12 @@ export function UserStatusList({ status }: { status: ListStatus }) {
           mode={status === 'deactivated' ? 'reactivate' : 'activate'}
           onSubmit={(access) => grant(editing, access)}
           onClose={() => setEditing(null)}
+          onCloseAutoFocus={focus.onCloseAutoFocus}
         />
       )}
 
       <AlertDialog open={deactivating !== null} onOpenChange={(open) => !open && setDeactivating(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={focus.onCloseAutoFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle className="break-words">
               Deactivate {deactivating && displayName(deactivating)}?

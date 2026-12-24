@@ -4,9 +4,9 @@ import remarkGfm from 'remark-gfm'
 // Model output is untrusted: raw HTML is not rendered (react-markdown's default),
 // and images are not loaded, so an answer cannot send data to a remote URL.
 const components: Components = {
-  h1: ({ node: _node, ...props }) => <h3 className="text-lg font-semibold" {...props} />,
-  h2: ({ node: _node, ...props }) => <h3 className="text-base font-semibold" {...props} />,
-  h3: ({ node: _node, ...props }) => <h4 className="font-semibold" {...props} />,
+  h1: ({ node: _node, ...props }) => <h2 className="text-lg font-semibold" {...props} />,
+  h2: ({ node: _node, ...props }) => <h2 className="text-base font-semibold" {...props} />,
+  h3: ({ node: _node, ...props }) => <h3 className="font-semibold" {...props} />,
   ul: ({ node: _node, ...props }) => <ul className="list-disc space-y-1 pl-5" {...props} />,
   ol: ({ node: _node, ...props }) => <ol className="list-decimal space-y-1 pl-5" {...props} />,
   a: ({ node: _node, ...props }) => (

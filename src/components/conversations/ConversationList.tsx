@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useReturnFocus } from '@/hooks/useReturnFocus'
 import type { ConversationSummary } from '@/types/conversation'
 
 interface ConversationListProps {
@@ -44,6 +45,7 @@ export function ConversationList({
   onNavigate,
 }: ConversationListProps) {
   const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null)
+  const focus = useReturnFocus()
 
   if (isLoading) {
     return (
@@ -103,7 +105,10 @@ export function ConversationList({
                 size="icon-sm"
                 className="mr-1 shrink-0 text-muted-foreground hover:text-destructive focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                 aria-label={`Delete conversation: ${titleOf(conversation)}`}
-                onClick={() => setPendingDelete(conversation)}
+                onClick={() => {
+                  focus.remember()
+                  setPendingDelete(conversation)
+                }}
               >
                 <Trash2 />
               </Button>
@@ -119,7 +124,7 @@ export function ConversationList({
       )}
 
       <AlertDialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={focus.onCloseAutoFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
             <AlertDialogDescription className="break-words">

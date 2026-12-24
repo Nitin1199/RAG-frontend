@@ -51,6 +51,6 @@ Only UI preferences (theme, sidebar state) are kept in `localStorage`.
 
 ## Status
 
-Phase 4 of 5: sign-in, chat, saved conversations and user administration.
+All five phases are built: sign-in, chat, saved conversations and user administration.
 
 Administration needs the backend's `status=active` user list. Dashboard counts are made by reading the user lists, because there is no count endpoint.
