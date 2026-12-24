@@ -16,3 +16,11 @@ export interface ChatMessage {
   // The answer was cut off at the model's output limit.
   truncated?: boolean
 }
+
+// Mirrors the data of POST /api/chat.
+export interface ChatResponse {
+  conversationId: string
+  answer: string
+  sources: MessageSource[]
+  truncated: boolean
+}

@@ -14,14 +14,17 @@ interface ChatThreadProps {
   // Waiting for an answer.
   isResponding?: boolean
   error?: string | null
-  onRetry?: () => void
+  onRetry?: (() => void) | undefined
+  // Shown above the messages.
+  notice?: string | undefined
 }
 
 // How close to the bottom (px) still counts as "following the conversation".
 const FOLLOW_THRESHOLD = 120
 
-export function ChatThread({ messages, emptyState, isLoading, isResponding, error, onRetry }: ChatThreadProps) {
+export function ChatThread({ messages, emptyState, isLoading, isResponding, error, onRetry, notice }: ChatThreadProps) {
   const scroller = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const lastMessage = messages.at(-1)
   const isEmpty = messages.length === 0 && !isLoading && !isResponding && !error
@@ -34,6 +37,17 @@ export function ChatThread({ messages, emptyState, isLoading, isResponding, erro
     }
   }, [isEmpty, lastMessage?.id, lastMessage?.role, isResponding, error])
 
+  // Content can grow after it first appears, when the Markdown renderer loads.
+  useEffect(() => {
+    const element = scroller.current
+    if (isEmpty || !element || !content.current) return
+    const observer = new ResizeObserver(() => {
+      if (following.current) element.scrollTop = element.scrollHeight
+    })
+    observer.observe(content.current)
+    return () => observer.disconnect()
+  }, [isEmpty])
+
   return (
     <div
       ref={scroller}
@@ -45,7 +59,8 @@ export function ChatThread({ messages, emptyState, isLoading, isResponding, erro
       {isEmpty ? (
         emptyState
       ) : (
-        <div role="log" aria-label="Conversation" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+        <div ref={content} role="log" aria-label="Conversation" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+          {notice && <p className="text-center text-xs text-muted-foreground">{notice}</p>}
           {isLoading ? (
             <div role="status" aria-label="Loading conversation" className="flex flex-col gap-6">
               <Skeleton className="ml-auto h-10 w-2/3 rounded-2xl" />

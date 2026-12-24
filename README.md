@@ -51,4 +51,4 @@ Only UI preferences (theme, sidebar state) are kept in `localStorage`.
 
 ## Status
 
-Phase 2 of 5: Auth0 sign-in, route guards and the API client. Chat, conversations and user management are not connected yet.
+Phase 3 of 5: sign-in, chat and saved conversations. User management is not connected yet.

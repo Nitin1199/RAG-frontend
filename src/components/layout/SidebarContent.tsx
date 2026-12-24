@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router'
 import { SquarePen } from 'lucide-react'
 import { cn } from 'cn'
 import { Logo } from '@/components/common/Logo'
-import { ConversationList } from '@/components/conversations/ConversationList'
+import { ConversationHistory } from '@/components/conversations/ConversationHistory'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { APP_NAME } from '@/config/app'
@@ -81,8 +81,7 @@ export function SidebarContent({ collapsed = false, onNavigate, action }: Sideba
         {!collapsed && (
           <>
             <h2 className="px-3 pb-2 text-xs font-medium text-muted-foreground">Conversation history</h2>
-            {/* Empty until the conversation API is connected. */}
-            <ConversationList conversations={[]} onNavigate={onNavigate} />
+            <ConversationHistory onNavigate={onNavigate} />
           </>
         )}
       </nav>

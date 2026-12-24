@@ -29,6 +29,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
     setAuthHandlers({
       getToken: () => getAccessTokenSilently(),
       onSessionExpired: () => setExpiredKey(key),
+      onAccessChanged: () => setAttempt((value) => value + 1),
     })
   }, [getAccessTokenSilently, key])
 

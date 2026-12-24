@@ -13,10 +13,12 @@ interface ComposerProps {
   onSend?: (question: string) => void
   // Blocks a second submission while one is in progress.
   isSending?: boolean
+  // Explains why there is no onSend.
+  unavailableHint?: string
   ref?: Ref<HTMLTextAreaElement>
 }
 
-export function Composer({ value, onChange, onSend, isSending = false, ref }: ComposerProps) {
+export function Composer({ value, onChange, onSend, isSending = false, unavailableHint, ref }: ComposerProps) {
   const question = value.trim()
   const canSend = Boolean(onSend) && !isSending && question.length > 0
 
@@ -60,7 +62,7 @@ export function Composer({ value, onChange, onSend, isSending = false, ref }: Co
           // Keyboard shortcuts are not useful on small touch screens.
           <span className="invisible sm:visible">Enter to send, Shift+Enter for a new line.</span>
         ) : (
-          <span>Sending is not available yet.</span>
+          <span>{unavailableHint}</span>
         )}
         <span className="shrink-0 tabular-nums">
           {value.length}/{MAX_QUESTION_LENGTH}

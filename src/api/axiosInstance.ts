@@ -1,10 +1,12 @@
-import axios from 'axios'
+import axios, { isAxiosError } from 'axios'
 import { env } from '@/config/env'
 import { ApiError, toApiError } from './errors'
 
 interface AuthHandlers {
   getToken: () => Promise<string | undefined>
   onSessionExpired: () => void
+  // The account was deactivated or lost its permission while in use.
+  onAccessChanged: () => void
 }
 
 // Supplied by the React tree, which owns the Auth0 client. The token is asked
@@ -46,5 +48,11 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(undefined, (error: unknown) => {
   const apiError = toApiError(error)
   if (apiError.kind === 'session') auth?.onSessionExpired()
+
+  // /api/me reports these itself; asking for it again from here would loop.
+  const url = isAxiosError(error) ? error.config?.url : undefined
+  if (url !== '/api/me' && (apiError.kind === 'unprovisioned' || apiError.kind === 'permission')) {
+    auth?.onAccessChanged()
+  }
   return Promise.reject(apiError)
 })
