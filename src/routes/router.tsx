@@ -1,0 +1,33 @@
+import { createBrowserRouter, Navigate } from 'react-router'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
+import { ChatPage } from '@/pages/ChatPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { RouteErrorPage } from '@/pages/RouteErrorPage'
+import { SettingsPage } from '@/pages/SettingsPage'
+import { UserManagementPage } from '@/pages/UserManagementPage'
+import type { RouteHandle } from './routeHandle'
+
+const title = (value: string): RouteHandle => ({ title: value })
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        // Page errors render inside the layout, so navigation stays usable.
+        errorElement: <RouteErrorPage />,
+        children: [
+          { index: true, element: <Navigate to="/chat" replace /> },
+          { path: 'chat', element: <ChatPage />, handle: title('Chat') },
+          { path: 'chat/:conversationId', element: <ChatPage />, handle: title('Chat') },
+          { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
+          { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
+          { path: 'settings', element: <SettingsPage />, handle: title('Settings') },
+          { path: '*', element: <NotFoundPage />, handle: title('Page not found') },
+        ],
+      },
+    ],
+  },
+])
