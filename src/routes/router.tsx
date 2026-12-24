@@ -6,26 +6,38 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { UserManagementPage } from '@/pages/UserManagementPage'
+import { RequireAdmin } from './RequireAdmin'
+import { RequireAuth } from './RequireAuth'
 import type { RouteHandle } from './routeHandle'
 
 const title = (value: string): RouteHandle => ({ title: value })
 
 export const router = createBrowserRouter([
   {
-    element: <AppLayout />,
+    element: <RequireAuth />,
     errorElement: <RouteErrorPage />,
     children: [
       {
-        // Page errors render inside the layout, so navigation stays usable.
-        errorElement: <RouteErrorPage />,
+        element: <AppLayout />,
         children: [
-          { index: true, element: <Navigate to="/chat" replace /> },
-          { path: 'chat', element: <ChatPage />, handle: title('Chat') },
-          { path: 'chat/:conversationId', element: <ChatPage />, handle: title('Chat') },
-          { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
-          { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
-          { path: 'settings', element: <SettingsPage />, handle: title('Settings') },
-          { path: '*', element: <NotFoundPage />, handle: title('Page not found') },
+          {
+            // Page errors render inside the layout, so navigation stays usable.
+            errorElement: <RouteErrorPage />,
+            children: [
+              { index: true, element: <Navigate to="/chat" replace /> },
+              { path: 'chat', element: <ChatPage />, handle: title('Chat') },
+              { path: 'chat/:conversationId', element: <ChatPage />, handle: title('Chat') },
+              {
+                element: <RequireAdmin />,
+                children: [
+                  { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
+                  { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
+                ],
+              },
+              { path: 'settings', element: <SettingsPage />, handle: title('Settings') },
+              { path: '*', element: <NotFoundPage />, handle: title('Page not found') },
+            ],
+          },
         ],
       },
     ],

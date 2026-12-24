@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { PageContainer } from '@/components/common/PageContainer'
 import { Button } from '@/components/ui/button'
@@ -38,10 +39,27 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
-          <CardDescription>
-            {user ? [user.name, user.email].filter(Boolean).join(' · ') : 'No account is signed in.'}
+          <CardDescription className="break-words">
+            {[user?.name, user?.email].filter(Boolean).join(' · ')}
           </CardDescription>
         </CardHeader>
+        {user && (
+          <CardContent>
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+              {[
+                ['Business unit', user.businessUnit],
+                ['Employee', user.isEmployee ? 'Yes' : 'No'],
+                ['Access groups', user.accessGroups.join(', ') || 'None'],
+                ['Roles', user.roles.join(', ')],
+              ].map(([label, value]) => (
+                <Fragment key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="break-words">{value}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </CardContent>
+        )}
       </Card>
     </PageContainer>
   )

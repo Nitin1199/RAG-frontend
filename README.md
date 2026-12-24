@@ -6,11 +6,24 @@ React + TypeScript + Vite frontend for [`../azure-foundry-chatbot`](../azure-fou
 
 ```bash
 npm install
-cp .env.example .env   # values are used from Phase 2
+cp .env.example .env   # then fill in your values
 npm run dev            # http://localhost:5173
 ```
 
 The port is fixed at 5173 because the backend's default CORS origin is `http://localhost:5173`.
+
+## Sign-in setup
+
+In Auth0:
+
+1. Create a **Single Page Application**. Set its allowed callback URL, logout URL and web origin to `http://localhost:5173`.
+2. On the API whose identifier is the backend's `AUTH0_AUDIENCE`, turn on **RBAC** and **Add Permissions in the Access Token**.
+3. Make sure your user has the `access:rag` permission.
+4. Allow the SPA to use the API: in **Applications → APIs → your API → Application Access**, grant your SPA **user-delegated** access with the `access:rag` permission. Without this, login fails with `Client "…" is not authorized to access resource server`.
+
+`VITE_API_BASE_URL` is the backend (`http://localhost:3000`), not this app. Restart the dev server after changing `.env`.
+
+Tokens are kept in memory only. After a reload, the browser may ask you to sign in again if it blocks third-party cookies.
 
 ## Checks
 
@@ -23,7 +36,8 @@ npm run lint
 
 | Folder | Contents |
 | --- | --- |
-| `src/routes` | Router definition |
+| `src/api` | HTTP client, error mapping, API calls |
+| `src/routes` | Router and access guards |
 | `src/pages` | One component per route |
 | `src/components/layout` | Sidebar, header, mobile navigation |
 | `src/components/chat` | Chat thread, messages, Markdown, sources, composer |
@@ -37,4 +51,4 @@ Only UI preferences (theme, sidebar state) are kept in `localStorage`.
 
 ## Status
 
-Phase 1 of 5: layout, design and chat components. No sign-in or API calls yet, so admin links are hidden.
+Phase 2 of 5: Auth0 sign-in, route guards and the API client. Chat, conversations and user management are not connected yet.
