@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, useMatches } from 'react-router'
+import { Toaster } from '@/components/common/Toaster'
 import { APP_NAME } from '@/config/app'
 import { ChatProvider } from '@/context/ChatProvider'
 import { ConversationsProvider } from '@/context/ConversationsProvider'
@@ -19,6 +20,7 @@ export function AppLayout() {
   return (
     <ConversationsProvider>
       <ChatProvider>
+        <Toaster />
         <div className="flex h-dvh overflow-hidden">
           <a
             href="#main"
