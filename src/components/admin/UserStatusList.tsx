@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LoaderCircle, TriangleAlert, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { activateUser, deactivateUser, reactivateUser } from '@/api/adminApi'
+import { activateUser, deactivateUser, reactivateUser, updateUserAccess } from '@/api/adminApi'
 import { toApiError, type ApiError } from '@/api/errors'
 import { StateMessage } from '@/components/common/StateMessage'
 import {
@@ -34,7 +34,7 @@ const emptyText: Record<ListStatus, string> = {
 const isStale = (error: ApiError) => error.status === 404 || error.status === 409
 
 export function UserStatusList({ status }: { status: ListStatus }) {
-  const { user: me } = useCurrentUser()
+  const { user: me, retry: reloadMe } = useCurrentUser()
   const list = useUserList(status)
   const [editing, setEditing] = useState<AdminUser | null>(null)
   const [deactivating, setDeactivating] = useState<AdminUser | null>(null)
@@ -46,13 +46,17 @@ export function UserStatusList({ status }: { status: ListStatus }) {
     show(user)
   }
 
+  const warnIfUnaudited = (result: StatusChangeResult) => {
+    if (!result.auditRecorded) {
+      toast.warning('The change was made, but its audit entry is not written yet. The server will retry.')
+    }
+  }
+
   const succeeded = (user: AdminUser, result: StatusChangeResult, done: string) => {
     list.drop(user.userId)
     focusMainIfLost()
     toast.success(`${displayName(user)} was ${done}.`)
-    if (!result.auditRecorded) {
-      toast.warning('The change was made, but its audit entry is not written yet. The server will retry.')
-    }
+    warnIfUnaudited(result)
   }
 
   const failed = (user: AdminUser, error: ApiError) => {
@@ -63,6 +67,16 @@ export function UserStatusList({ status }: { status: ListStatus }) {
   const grant = async (user: AdminUser, access: AccessInput) => {
     const reactivate = status === 'deactivated'
     try {
+      if (status === 'active') {
+        const result = await updateUserAccess(user.userId, access)
+        setEditing(null)
+        list.update(result)
+        toast.success(`Access for ${displayName(user)} was updated.`)
+        warnIfUnaudited(result)
+        // Own access is also held by the signed-in user's context.
+        if (user.userId === me?.userId) reloadMe()
+        return
+      }
       const result = await (reactivate ? reactivateUser : activateUser)(user.userId, access)
       setEditing(null)
       succeeded(user, result, reactivate ? 'reactivated' : 'activated')
@@ -118,13 +132,21 @@ export function UserStatusList({ status }: { status: ListStatus }) {
     // The backend refuses both of these.
     const reason =
       user.userId === me?.userId ? 'Your own account' : user.roles.includes('admin') ? 'Administrator' : null
-    if (reason) return <span className="text-xs text-muted-foreground">{reason}: cannot deactivate</span>
     const busy = busyId === user.userId
     return (
-      <Button size="lg" variant="destructive" disabled={busyId !== null} onClick={() => openDialog(setDeactivating, user)}>
-        {busy && <LoaderCircle className="animate-spin" />}
-        Deactivate
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="lg" variant="outline" disabled={busyId !== null} onClick={() => openDialog(setEditing, user)}>
+          Edit access
+        </Button>
+        {reason ? (
+          <span className="text-xs text-muted-foreground">{reason}: cannot deactivate</span>
+        ) : (
+          <Button size="lg" variant="destructive" disabled={busyId !== null} onClick={() => openDialog(setDeactivating, user)}>
+            {busy && <LoaderCircle className="animate-spin" />}
+            Deactivate
+          </Button>
+        )}
+      </div>
     )
   }
 
@@ -149,7 +171,7 @@ export function UserStatusList({ status }: { status: ListStatus }) {
                 </p>
                 <p className="truncate text-sm text-muted-foreground">{user.email || 'No email on record'}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  {user.businessUnit} · Registered {registeredOn(user)}
+                  {user.businessUnitLabel} · Registered {registeredOn(user)}
                 </p>
               </div>
               <div className="shrink-0">{actionFor(user)}</div>
@@ -172,7 +194,7 @@ export function UserStatusList({ status }: { status: ListStatus }) {
       {editing && (
         <AccessDialog
           user={editing}
-          mode={status === 'deactivated' ? 'reactivate' : 'activate'}
+          mode={status === 'deactivated' ? 'reactivate' : status === 'active' ? 'edit' : 'activate'}
           onSubmit={(access) => grant(editing, access)}
           onClose={() => setEditing(null)}
           onCloseAutoFocus={focus.onCloseAutoFocus}

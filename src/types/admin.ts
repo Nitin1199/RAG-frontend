@@ -3,7 +3,7 @@ import type { UserRole } from './user'
 export const USER_STATUSES = ['pending', 'active', 'deactivated'] as const
 export type ListStatus = (typeof USER_STATUSES)[number]
 
-// An item of GET /api/admin/users. It does not include access groups or employee status.
+// An item of GET /api/admin/users.
 export interface AdminUser {
   userId: string
   email: string
@@ -13,6 +13,11 @@ export interface AdminUser {
   isActive: boolean
   status: 'PENDING' | 'ACTIVE' | 'DEACTIVATED'
   roles: UserRole[]
+  isEmployee: boolean
+  accessGroups: string[]
+  // Display names. `businessUnit` and `accessGroups` hold permanent IDs.
+  businessUnitLabel: string
+  accessGroupLabels: string[]
 }
 
 export interface AdminUserPage {
@@ -20,7 +25,37 @@ export interface AdminUserPage {
   continuationToken: string | null
 }
 
-// Body of the activate and reactivate requests.
+// Data of GET /api/admin/access-options.
+export interface AccessOption {
+  id: string
+  label: string
+}
+
+export interface AccessOptions {
+  businessUnits: AccessOption[]
+  accessGroups: AccessOption[]
+}
+
+// The two admin-managed lists, named as in the API path.
+export const CATALOG_KINDS = ['business-units', 'access-groups'] as const
+export type CatalogKind = (typeof CATALOG_KINDS)[number]
+
+export interface CatalogEntry {
+  id: string
+  label: string
+  description: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CatalogEntryChanges {
+  label?: string
+  description?: string
+  isActive?: boolean
+}
+
+// Body of the activate, reactivate and edit access requests.
 export interface AccessInput {
   businessUnit: string
   isEmployee: boolean
@@ -28,8 +63,6 @@ export interface AccessInput {
 }
 
 export interface StatusChangeResult extends AdminUser {
-  isEmployee: boolean
-  accessGroups: string[]
   updatedAt: string
   // false: the change was made but its audit entry is still waiting to be written.
   auditRecorded: boolean

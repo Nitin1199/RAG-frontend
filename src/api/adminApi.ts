@@ -1,4 +1,13 @@
-import type { AccessInput, AdminUserPage, ListStatus, StatusChangeResult } from '@/types/admin'
+import type {
+  AccessInput,
+  AccessOptions,
+  AdminUserPage,
+  CatalogEntry,
+  CatalogEntryChanges,
+  CatalogKind,
+  ListStatus,
+  StatusChangeResult,
+} from '@/types/admin'
 import type { ApiSuccess } from '@/types/api'
 import { api } from './axiosInstance'
 
@@ -36,7 +45,12 @@ export async function countUsers(status: ListStatus): Promise<{ count: number; c
   return { count, complete: false }
 }
 
-async function changeStatus(userId: string, action: 'activate' | 'reactivate' | 'deactivate', body?: AccessInput) {
+export async function getAccessOptions(): Promise<AccessOptions> {
+  const { data } = await api.get<ApiSuccess<AccessOptions>>('/api/admin/access-options')
+  return data.data
+}
+
+async function changeStatus(userId: string, action: 'activate' | 'reactivate' | 'deactivate' | 'access', body?: AccessInput) {
   const { data } = await api.patch<ApiSuccess<StatusChangeResult>>(
     `/api/admin/users/${encodeURIComponent(userId)}/${action}`,
     body,
@@ -47,3 +61,26 @@ async function changeStatus(userId: string, action: 'activate' | 'reactivate' | 
 export const activateUser = (userId: string, access: AccessInput) => changeStatus(userId, 'activate', access)
 export const reactivateUser = (userId: string, access: AccessInput) => changeStatus(userId, 'reactivate', access)
 export const deactivateUser = (userId: string) => changeStatus(userId, 'deactivate')
+export const updateUserAccess = (userId: string, access: AccessInput) => changeStatus(userId, 'access', access)
+
+const catalogPath = (kind: CatalogKind, id?: string) =>
+  `/api/admin/catalog/${kind}${id === undefined ? '' : `/${encodeURIComponent(id)}`}`
+
+export async function listCatalog(kind: CatalogKind): Promise<CatalogEntry[]> {
+  const { data } = await api.get<ApiSuccess<{ items: CatalogEntry[] }>>(catalogPath(kind))
+  return data.data.items
+}
+
+export async function createCatalogEntry(kind: CatalogKind, entry: { label: string; description: string }) {
+  const { data } = await api.post<ApiSuccess<CatalogEntry>>(catalogPath(kind), entry)
+  return data.data
+}
+
+export async function updateCatalogEntry(kind: CatalogKind, id: string, changes: CatalogEntryChanges) {
+  const { data } = await api.patch<ApiSuccess<CatalogEntry>>(catalogPath(kind, id), changes)
+  return data.data
+}
+
+export async function deleteCatalogEntry(kind: CatalogKind, id: string): Promise<void> {
+  await api.delete(catalogPath(kind, id))
+}

@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { AccessCatalogPage } from '@/pages/AccessCatalogPage'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
 import { ChatPage } from '@/pages/ChatPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
                   { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
+                  { path: 'admin/access', element: <AccessCatalogPage />, handle: title('Units & Groups') },
                 ],
               },
               { path: 'settings', element: <SettingsPage />, handle: title('Settings') },

@@ -9,29 +9,66 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import {
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
-import type { AccessInput, AdminUser } from '@/types/admin'
-import { LIMITS, parseAccessForm } from './accessForm'
+import type { AccessInput, AccessOption, AdminUser } from '@/types/admin'
+import { parseAccessForm } from './accessForm'
+import { AccessSelect } from './AccessSelect'
+import { useAccessOptions } from './useAccessOptions'
 import { displayName } from './userText'
 
 interface AccessDialogProps {
   user: AdminUser
-  mode: 'activate' | 'reactivate'
+  mode: 'activate' | 'reactivate' | 'edit'
   // Rejects only for errors to be shown in the form.
   onSubmit: (access: AccessInput) => Promise<void>
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }
 
-// Confirms activation or reactivation and collects the access to assign.
+const titles = { activate: 'Activate', reactivate: 'Reactivate', edit: 'Edit access for' }
+const submitLabels = { activate: 'Activate user', reactivate: 'Reactivate user', edit: 'Save access' }
+
+// Adds the values the user already holds that can no longer be newly assigned,
+// so that editing does not silently remove them.
+function withHeld(options: AccessOption[], held: string[], labels: string[]): AccessOption[] {
+  const missing = held
+    .map((id, index) => ({ id, label: `${labels[index] ?? id} (inactive)` }))
+    .filter(({ id }) => !options.some((option) => option.id === id))
+  return [...options, ...missing]
+}
+
+// Collects the access to assign on activation, reactivation or a later edit.
 export function AccessDialog({ user, mode, onSubmit, onClose, onCloseAutoFocus }: AccessDialogProps) {
-  const [businessUnit, setBusinessUnit] = useState(user.businessUnit === 'Unassigned' ? '' : user.businessUnit)
-  const [isEmployee, setEmployee] = useState(false)
-  const [groups, setGroups] = useState('')
+  const { options, error: optionsError, retry } = useAccessOptions()
+  const [selectedUnit, setBusinessUnit] = useState(user.businessUnit)
+  const isEdit = mode === 'edit'
+  const [isEmployee, setEmployee] = useState(isEdit && user.isEmployee)
+  const [groups, setGroups] = useState<string[]>(isEdit ? user.accessGroups : [])
   const [errors, setErrors] = useState<{ businessUnit?: string; accessGroups?: string; form?: string }>({})
   const [isSaving, setSaving] = useState(false)
-  const verb = mode === 'activate' ? 'Activate' : 'Reactivate'
+  const unitOptions =
+    options && isEdit
+      ? withHeld(options.businessUnits, [user.businessUnit], [user.businessUnitLabel])
+      : (options?.businessUnits ?? [])
+  const groupOptions =
+    options && isEdit
+      ? withHeld(options.accessGroups, user.accessGroups, user.accessGroupLabels)
+      : (options?.accessGroups ?? [])
+  // The user's current unit counts only if it can still be chosen.
+  const selected = unitOptions.find((option) => option.id === selectedUnit)
+  const businessUnit = selected?.id ?? ''
+  const groupText = groups.map((id) => groupOptions.find((option) => option.id === id)?.label ?? id).join(', ')
+  const placeholder = options ? undefined : optionsError ? 'Unavailable' : 'Loading…'
+
+  const toggleGroup = (group: string, checked: boolean) => {
+    setGroups((current) => (checked ? [...current, group] : current.filter((value) => value !== group)))
+    setErrors(({ accessGroups: _cleared, ...rest }) => rest)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -58,34 +95,46 @@ export function AccessDialog({ user, mode, onSubmit, onClose, onCloseAutoFocus }
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle className="break-words">
-            {verb} {displayName(user)}?
+            {titles[mode]} {displayName(user)}
+            {!isEdit && '?'}
           </DialogTitle>
           <DialogDescription>
-            They will be able to use the assistant and read documents allowed by this access.
+            {isEdit
+              ? 'The new access applies from their next request.'
+              : 'They will be able to use the assistant and read documents allowed by this access.'}
             {mode === 'reactivate' &&
               ' Previous access is not shown, so enter it again. Roles are reset to “user”.'}
           </DialogDescription>
         </DialogHeader>
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} noValidate>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="businessUnit">Business unit</Label>
-            <Input
-              id="businessUnit"
+          <AccessSelect
+            id="businessUnit"
+            label="Business unit"
+            value={selected?.label ?? ''}
+            placeholder={placeholder ?? 'Select a business unit'}
+            help={
+              options && unitOptions.length === 0
+                ? 'There are no active business units. Add one under Units & Groups.'
+                : 'Manage this list under Units & Groups.'
+            }
+            error={errors.businessUnit}
+            disabled={unitOptions.length === 0 || isSaving}
+          >
+            <DropdownMenuRadioGroup
               value={businessUnit}
-              maxLength={LIMITS.businessUnit}
-              onChange={(event) => {
-                setBusinessUnit(event.target.value)
+              onValueChange={(value) => {
+                setBusinessUnit(value)
                 setErrors(({ businessUnit: _cleared, ...rest }) => rest)
               }}
-              aria-invalid={Boolean(errors.businessUnit)}
-              aria-describedby="businessUnit-help"
-              placeholder="Engineering"
-            />
-            <p id="businessUnit-help" className={errors.businessUnit ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
-              {errors.businessUnit ?? 'Must match the documents exactly, including capital letters.'}
-            </p>
-          </div>
+            >
+              {unitOptions.map((unit) => (
+                <DropdownMenuRadioItem key={unit.id} value={unit.id}>
+                  {unit.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </AccessSelect>
 
           <div className="flex items-center gap-2">
             <input
@@ -98,23 +147,40 @@ export function AccessDialog({ user, mode, onSubmit, onClose, onCloseAutoFocus }
             <Label htmlFor="isEmployee">Employee (can read internal documents)</Label>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="accessGroups">Access groups</Label>
-            <Input
-              id="accessGroups"
-              value={groups}
-              onChange={(event) => {
-                setGroups(event.target.value)
-                setErrors(({ accessGroups: _cleared, ...rest }) => rest)
-              }}
-              aria-invalid={Boolean(errors.accessGroups)}
-              aria-describedby="accessGroups-help"
-              placeholder="engineering-team, ai-project"
-            />
-            <p id="accessGroups-help" className={errors.accessGroups ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
-              {errors.accessGroups ?? 'Optional. Separate with commas.'}
-            </p>
-          </div>
+          <AccessSelect
+            id="accessGroups"
+            label="Access groups"
+            value={groupText}
+            placeholder={placeholder ?? 'None selected'}
+            help={
+              options && groupOptions.length === 0
+                ? 'There are no active access groups. Add one under Units & Groups.'
+                : 'Optional. Select any number.'
+            }
+            error={errors.accessGroups}
+            disabled={groupOptions.length === 0 || isSaving}
+          >
+            {groupOptions.map((group) => (
+              <DropdownMenuCheckboxItem
+                key={group.id}
+                checked={groups.includes(group.id)}
+                onCheckedChange={(checked) => toggleGroup(group.id, checked)}
+                // Keeps the menu open so that several can be chosen.
+                onSelect={(event) => event.preventDefault()}
+              >
+                {group.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </AccessSelect>
+
+          {optionsError && (
+            <div role="alert" className="flex items-center justify-between gap-2">
+              <p className="text-sm break-words text-destructive">Could not load the lists: {optionsError}</p>
+              <Button type="button" variant="outline" onClick={retry}>
+                Try again
+              </Button>
+            </div>
+          )}
 
           {errors.form && (
             <p role="alert" className="text-sm break-words text-destructive">
@@ -126,8 +192,8 @@ export function AccessDialog({ user, mode, onSubmit, onClose, onCloseAutoFocus }
             <Button type="button" variant="outline" disabled={isSaving} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? 'Saving…' : `${verb} user`}
+            <Button type="submit" disabled={isSaving || !options}>
+              {isSaving ? 'Saving…' : submitLabels[mode]}
             </Button>
           </DialogFooter>
         </form>

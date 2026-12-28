@@ -23,7 +23,13 @@ In Auth0:
 
 `VITE_API_BASE_URL` is the backend (`http://localhost:3000`), not this app. Restart the dev server after changing `.env`.
 
-Tokens are kept in memory only. After a reload, the browser may ask you to sign in again if it blocks third-party cookies.
+Tokens are kept in memory only, so a reload restores the session with a hidden call to Auth0 (`prompt=none`).
+
+### Consent screen on every login, or signed out after every reload
+
+Auth0 asks the user to confirm the application on each login when its callback is a `localhost` address. A hidden call cannot show that screen, so reload can fail too. For local development you can turn off **Non-Verifiable Callback URI End-User Confirmation** (Applications → your SPA → Settings → Advanced Settings → OAuth). Auth0 [strongly recommends](https://auth0.com/docs/secure/security-guidance/measures-against-app-impersonation) keeping it on in production.
+
+If reload still signs you out, look for **Failed Silent Auth** in the Auth0 tenant logs. `login_required` usually means the browser is blocking the Auth0 cookie as third-party.
 
 ## Checks
 

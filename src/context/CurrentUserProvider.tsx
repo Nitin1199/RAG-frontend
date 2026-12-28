@@ -3,7 +3,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import { getCurrentUser } from '@/api/authApi'
 import { setAuthHandlers } from '@/api/axiosInstance'
 import { toApiError, type ApiError } from '@/api/errors'
-import type { UserAccess } from '@/types/user'
+import type { Profile, UserAccess } from '@/types/user'
 import { CurrentUserContext, type AuthStatus, type CurrentUserContextValue } from './currentUserContext'
 
 // The answer to one /api/me request, tagged with who and which attempt it was for.
@@ -57,8 +57,14 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 
+  const setProfile = useCallback((saved: Profile) => {
+    setResult((current) =>
+      current && 'access' in current ? { ...current, access: { ...current.access, profile: saved } } : current,
+    )
+  }, [])
+
   const value = useMemo<CurrentUserContextValue>(() => {
-    const base = { user: null, signIn, retry }
+    const base = { user: null, signIn, retry, setProfile }
 
     if (isLoading) return { ...base, status: 'loading' }
     if (!key) return { ...base, status: 'signed-out', errorMessage: authError?.message }
@@ -71,7 +77,9 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
       return { ...signedIn, status: statusOf(result.error), errorMessage: result.error.message }
     }
 
-    const { name, email, picture } = profile ?? {}
+    const name = result.access.profile.name || profile?.name
+    const email = result.access.profile.email || profile?.email
+    const picture = profile?.picture
     return {
       ...signedIn,
       status: 'ready',
@@ -82,7 +90,7 @@ export function CurrentUserProvider({ children }: { children: ReactNode }) {
         ...(picture && { picture }),
       },
     }
-  }, [isLoading, key, authError, profile, expiredKey, result, signIn, signOut, retry])
+  }, [isLoading, key, authError, profile, expiredKey, result, signIn, signOut, retry, setProfile])
 
   return <CurrentUserContext value={value}>{children}</CurrentUserContext>
 }

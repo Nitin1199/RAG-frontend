@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { CurrentUser } from '@/types/user'
+import type { CurrentUser, Profile } from '@/types/user'
 
 export type AuthStatus =
   | 'loading'
@@ -20,6 +20,8 @@ export interface CurrentUserContextValue {
   signIn: () => void
   signOut?: () => void
   retry: () => void
+  // Applies a saved profile without loading the user again.
+  setProfile: (profile: Profile) => void
 }
 
 export const CurrentUserContext = createContext<CurrentUserContextValue>({
@@ -27,4 +29,5 @@ export const CurrentUserContext = createContext<CurrentUserContextValue>({
   user: null,
   signIn: () => {},
   retry: () => {},
+  setProfile: () => {},
 })

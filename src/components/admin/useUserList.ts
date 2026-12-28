@@ -65,5 +65,12 @@ export function useUserList(status: ListStatus) {
   const drop = (userId: string) =>
     setState((current) => ({ ...current, users: current.users.filter((user) => user.userId !== userId) }))
 
-  return { ...state, hasMore: state.token !== null, reload, loadMore, drop }
+  // Used when a user changed but stays in this list.
+  const update = (changed: AdminUser) =>
+    setState((current) => ({
+      ...current,
+      users: current.users.map((user) => (user.userId === changed.userId ? changed : user)),
+    }))
+
+  return { ...state, hasMore: state.token !== null, reload, loadMore, drop, update }
 }

@@ -6,13 +6,12 @@ export const LIMITS = { businessUnit: 100, group: 100, groups: 50 }
 export function parseAccessForm(
   businessUnit: string,
   isEmployee: boolean,
-  groupText: string,
+  groups: string[],
 ): { value: AccessInput } | { errors: { businessUnit?: string; accessGroups?: string } } {
   const unit = businessUnit.trim()
-  const groups = [...new Set(groupText.split(',').map((group) => group.trim()).filter(Boolean))]
   const errors: { businessUnit?: string; accessGroups?: string } = {}
 
-  if (!unit) errors.businessUnit = 'Enter a business unit.'
+  if (!unit) errors.businessUnit = 'Select a business unit.'
   else if (unit === 'Unassigned') errors.businessUnit = 'Assign a real business unit.'
   else if (unit.length > LIMITS.businessUnit) errors.businessUnit = `Use at most ${LIMITS.businessUnit} characters.`
 

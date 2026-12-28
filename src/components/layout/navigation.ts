@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, Users, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, Settings, Tags, Users, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -10,6 +10,7 @@ export interface NavItem {
 export const adminNavItems: NavItem[] = [
   { to: '/admin', label: 'Admin Dashboard', icon: LayoutDashboard },
   { to: '/admin/users', label: 'User Management', icon: Users },
+  { to: '/admin/access', label: 'Units & Groups', icon: Tags },
 ]
 
 export const accountNavItems: NavItem[] = [{ to: '/settings', label: 'Settings', icon: Settings }]

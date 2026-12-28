@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import { PageContainer } from '@/components/common/PageContainer'
+import { ProfileForm } from '@/components/settings/ProfileForm'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
@@ -44,12 +45,13 @@ export function SettingsPage() {
           </CardDescription>
         </CardHeader>
         {user && (
-          <CardContent>
+          <CardContent className="flex flex-col gap-5">
+            <ProfileForm />
             <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
               {[
-                ['Business unit', user.businessUnit],
+                ['Business unit', user.businessUnitLabel],
                 ['Employee', user.isEmployee ? 'Yes' : 'No'],
-                ['Access groups', user.accessGroups.join(', ') || 'None'],
+                ['Access groups', user.accessGroupLabels.join(', ') || 'None'],
                 ['Roles', user.roles.join(', ')],
               ].map(([label, value]) => (
                 <Fragment key={label}>
