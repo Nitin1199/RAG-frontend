@@ -36,7 +36,8 @@ export function SidebarContent({ collapsed = false, onNavigate, action }: Sideba
       <WithTooltip label={label} show={collapsed}>
         <NavLink
           to={to}
-          end
+          // The dashboard is a prefix of the other admin pages; they keep their own sub-paths.
+          end={to === '/admin'}
           onClick={onNavigate}
           aria-label={collapsed ? label : undefined}
           // A string, not NavLink's function form: the tooltip trigger would stringify a function.

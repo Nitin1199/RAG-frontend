@@ -1,15 +1,32 @@
 import { useEffect, useState } from 'react'
 import { FileText, TriangleAlert, Upload } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
+import { toApiError } from '@/api/errors'
+import { deleteKnowledgeDocument, reindexKnowledgeDocument } from '@/api/knowledgeApi'
 import { useCatalog } from '@/components/admin/useCatalog'
 import { PageContainer } from '@/components/common/PageContainer'
 import { StateMessage } from '@/components/common/StateMessage'
-import { DocumentDetails } from '@/components/knowledge/DocumentDetails'
+import { DocumentDialog } from '@/components/knowledge/DocumentDialog'
+import { DocumentMenu, type DocumentAction } from '@/components/knowledge/DocumentMenu'
 import { FilterMenu } from '@/components/knowledge/FilterMenu'
-import { accessLevelLabels, formatDate, statusLabels, uploaderName } from '@/components/knowledge/labels'
+import { accessLevelLabels, searchableText, statusLabels, uploaderName } from '@/components/knowledge/labels'
+import { NewVersionDialog } from '@/components/knowledge/NewVersionDialog'
 import { StatusBadge } from '@/components/knowledge/StatusBadge'
+import { Timeline } from '@/components/knowledge/Timeline'
 import { UploadDocumentDialog } from '@/components/knowledge/UploadDocumentDialog'
+import { useDocument } from '@/components/knowledge/useDocument'
 import { useDocumentList } from '@/components/knowledge/useDocumentList'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,7 +40,7 @@ import {
 } from '@/types/knowledge'
 
 const SEARCH_DELAY_MS = 300
-const COLUMNS = ['Document', 'Business unit', 'Access', 'Status', 'Chunks', 'Uploaded by', 'Created / updated']
+const COLUMNS = ['Document', 'Status', 'Progress']
 
 export function KnowledgeBasePage() {
   const [filters, setFilters] = useState<DocumentFilters>({})
@@ -32,8 +49,64 @@ export function KnowledgeBasePage() {
   // Every unit, so that documents of an inactive one can still be found.
   const units = useCatalog('business-units')
   const [isUploading, setUploading] = useState(false)
-  const [selected, setSelected] = useState<KnowledgeDocument | null>(null)
+  const { documentId } = useParams()
+  const navigate = useNavigate()
+  const details = useDocument(documentId)
+  const [replacing, setReplacing] = useState<KnowledgeDocument | null>(null)
+  const [deleting, setDeleting] = useState<KnowledgeDocument | null>(null)
+  const [isBusy, setBusy] = useState(false)
   const focus = useReturnFocus()
+  // The details popup and the dialogs opened from it each return focus.
+  const detailsFocus = useReturnFocus()
+
+  const openDetails = (id: string) => {
+    detailsFocus.remember()
+    void navigate(`/admin/knowledge/${id}`)
+  }
+  const closeDetails = () => void navigate('/admin/knowledge')
+
+  const refresh = () => {
+    list.reload()
+    details.reload()
+  }
+
+  const reindex = async (document: KnowledgeDocument) => {
+    setBusy(true)
+    try {
+      await reindexKnowledgeDocument(document.documentId)
+      toast.success(`${document.title} will be indexed again.`)
+    } catch (error) {
+      toast.error(`${document.title}: ${toApiError(error).message}`)
+    } finally {
+      setBusy(false)
+      refresh()
+    }
+  }
+
+  const remove = async (document: KnowledgeDocument) => {
+    setBusy(true)
+    try {
+      await deleteKnowledgeDocument(document.documentId)
+      toast.success(`${document.title} was deleted.`)
+      if (document.documentId === documentId) closeDetails()
+      else details.reload()
+    } catch (error) {
+      toast.error(`${document.title}: ${toApiError(error).message}`)
+      details.reload()
+    } finally {
+      setDeleting(null)
+      setBusy(false)
+      list.reload()
+    }
+  }
+
+  const act = (action: DocumentAction, document: KnowledgeDocument) => {
+    if (action === 'view') return openDetails(document.documentId)
+    if (action === 'reindex') return void reindex(document)
+    focus.remember()
+    if (action === 'version') setReplacing(document)
+    else setDeleting(document)
+  }
 
   // Waits for a pause in typing before searching.
   useEffect(() => {
@@ -151,7 +224,7 @@ export function KnowledgeBasePage() {
           />
         )
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="relative overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-3xl text-left text-sm">
             <thead className="border-b text-xs text-muted-foreground">
               <tr>
@@ -160,33 +233,36 @@ export function KnowledgeBasePage() {
                     {column}
                   </th>
                 ))}
+                <th scope="col" className="px-2 py-2">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {list.documents.map((document) => (
                 <tr key={document.documentId} className="align-top">
-                  <td className="max-w-56 px-4 py-3">
-                    <button
-                      type="button"
-                      className="block max-w-full truncate rounded font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                      title={document.title}
-                      onClick={() => {
-                        focus.remember()
-                        setSelected(document)
-                      }}
-                    >
-                      {document.title}
-                    </button>
+                  <td className="w-1/4 max-w-56 px-4 py-3">
+                    <p className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="min-w-0 truncate rounded font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                        title={document.title}
+                        onClick={() => openDetails(document.documentId)}
+                      >
+                        {document.title}
+                      </button>
+                      <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                        v{document.version}
+                      </span>
+                    </p>
                     <p className="truncate text-xs text-muted-foreground" title={document.originalFileName}>
-                      {document.originalFileName}
+                      {document.originalFileName} · {document.businessUnitLabel}
                     </p>
-                  </td>
-                  <td className="px-4 py-3">{document.businessUnitLabel}</td>
-                  <td className="px-4 py-3">
-                    <p>{accessLevelLabels[document.accessLevel]}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {document.accessGroupLabels.join(', ') || 'No groups'}
+                    <p className="text-xs break-words text-muted-foreground">
+                      {[accessLevelLabels[document.accessLevel], ...document.accessGroupLabels].join(' · ')} ·{' '}
+                      {document.chunkCount} {document.chunkCount === 1 ? 'chunk' : 'chunks'}
                     </p>
+                    <p className="truncate text-xs text-muted-foreground">By {uploaderName(document)}</p>
                   </td>
                   <td className="max-w-48 px-4 py-3">
                     <StatusBadge status={document.status} />
@@ -195,14 +271,15 @@ export function KnowledgeBasePage() {
                         {document.errorMessage}
                       </p>
                     )}
+                    {searchableText(document) && (
+                      <p className="mt-1 text-xs text-muted-foreground">{searchableText(document)}</p>
+                    )}
                   </td>
-                  <td className="px-4 py-3 tabular-nums">{document.chunkCount}</td>
-                  <td className="max-w-40 truncate px-4 py-3" title={uploaderName(document)}>
-                    {uploaderName(document)}
+                  <td className="px-4 py-3">
+                    <Timeline document={document} />
                   </td>
-                  <td className="px-4 py-3 text-xs">
-                    <p>{formatDate(document.createdAt)}</p>
-                    <p className="text-muted-foreground">{formatDate(document.updatedAt)}</p>
+                  <td className="px-2 py-2 text-right">
+                    <DocumentMenu document={document} onAction={act} />
                   </td>
                 </tr>
               ))}
@@ -227,12 +304,56 @@ export function KnowledgeBasePage() {
           onCloseAutoFocus={focus.onCloseAutoFocus}
         />
       )}
-      <DocumentDetails
-        // The row may have changed since the drawer was opened.
-        document={list.documents.find((item) => item.documentId === selected?.documentId) ?? selected}
-        onClose={() => setSelected(null)}
-        onCloseAutoFocus={focus.onCloseAutoFocus}
-      />
+      {documentId && (
+        <DocumentDialog
+          document={details.document}
+          error={details.error}
+          isBusy={isBusy}
+          onRetry={details.reload}
+          onAction={act}
+          onClose={closeDetails}
+          onCloseAutoFocus={detailsFocus.onCloseAutoFocus}
+        />
+      )}
+
+      {replacing && (
+        <NewVersionDialog
+          document={replacing}
+          onUploaded={() => {
+            toast.success(`A new version of ${replacing.title} was uploaded.`)
+            setReplacing(null)
+            refresh()
+          }}
+          onClose={() => setReplacing(null)}
+          onCloseAutoFocus={focus.onCloseAutoFocus}
+        />
+      )}
+
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && !isBusy && setDeleting(null)}>
+        <AlertDialogContent onCloseAutoFocus={focus.onCloseAutoFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="break-words">Delete {deleting?.title}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It is removed from chat answers and its files, including earlier versions, are permanently deleted. A
+              record of the deletion is kept. Excerpts already shown in past chats remain there.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBusy}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isBusy}
+              onClick={(event) => {
+                // Keeps the dialog open until the server has answered.
+                event.preventDefault()
+                if (deleting) void remove(deleting)
+              }}
+            >
+              {isBusy ? 'Deleting…' : 'Delete document'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   )
 }

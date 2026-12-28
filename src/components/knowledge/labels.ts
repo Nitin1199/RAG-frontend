@@ -19,4 +19,13 @@ export const statusLabels: Record<DocumentStatus, string> = {
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 export const formatDate = (value: string) => dateFormat.format(new Date(value))
 
-export const uploaderName = (document: KnowledgeDocument) => document.uploadedByName || document.uploadedBy
+export const uploaderName = ({ uploadedByName, uploadedBy }: { uploadedByName: string; uploadedBy: string }) =>
+  uploadedByName || uploadedBy
+
+export function searchableText(document: KnowledgeDocument): string | undefined {
+  if (document.status === 'INDEXED') return undefined
+  if (document.searchableVersion === null) return undefined
+  return document.searchableVersion === document.version
+    ? 'The earlier index is still searchable.'
+    : `Version ${document.searchableVersion} is still searchable.`
+}

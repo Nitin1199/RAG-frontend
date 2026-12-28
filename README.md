@@ -60,6 +60,6 @@ Only UI preferences (theme, sidebar state) are kept in `localStorage`.
 
 All five phases are built: sign-in, chat, saved conversations and user administration.
 
-The Knowledge Base page (`/admin/knowledge`) lists and uploads documents. While any listed document is waiting or processing, the list is read again every 10 seconds. The backend has no retry or delete endpoint yet.
+The Knowledge Base page (`/admin/knowledge`) lists and uploads documents. While any listed document is waiting or processing, the list is read again every 10 seconds. Each row shows when the version was uploaded, when indexing started and when it finished. A document can be opened at `/admin/knowledge/<id>`, reindexed, given a new version or deleted.
 
 Administration needs the backend's `status=active` user list. Dashboard counts are made by reading the user lists, because there is no count endpoint.

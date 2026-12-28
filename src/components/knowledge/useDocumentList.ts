@@ -8,7 +8,7 @@ const MAX_PAGE_SIZE = 100
 // A page can be empty or short; this bounds how far one call reads.
 const MAX_REQUESTS = 5
 // The backend's worker looks for new documents this often.
-const REFRESH_MS = 10_000
+export const REFRESH_MS = 10_000
 
 // Reads until `wanted` documents are held or the list ends.
 async function read(filters: DocumentFilters, wanted: number, from: string | null = null): Promise<DocumentPage> {
@@ -31,7 +31,7 @@ interface ListState extends DocumentPage {
   error: string | null
 }
 
-const isUnfinished = ({ status }: KnowledgeDocument) => status === 'PENDING' || status === 'PROCESSING'
+export const isUnfinished = ({ status }: KnowledgeDocument) => status === 'PENDING' || status === 'PROCESSING'
 
 export function useDocumentList(filters: DocumentFilters) {
   const key = JSON.stringify(filters)

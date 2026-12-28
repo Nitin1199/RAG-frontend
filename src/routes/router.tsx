@@ -34,7 +34,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
                   { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
-                  { path: 'admin/knowledge', element: <KnowledgeBasePage />, handle: title('Knowledge Base') },
+                  { path: 'admin/knowledge/:documentId?', element: <KnowledgeBasePage />, handle: title('Knowledge Base') },
                   { path: 'admin/access', element: <AccessCatalogPage />, handle: title('Units & Groups') },
                 ],
               },

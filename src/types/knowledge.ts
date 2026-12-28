@@ -29,9 +29,37 @@ export interface KnowledgeDocument extends UploadedDocument {
   uploadedByName: string
   createdAt: string
   updatedAt: string
+  versionUploadedAt: string
+  // Set when processing again was asked for.
+  queuedAt: string | null
+  indexingStartedAt: string | null
   processingStartedAt: string | null
   indexedAt: string | null
+  failedAt: string | null
+  deletedAt: string | null
   errorMessage: string | null
+  // The version chat answers from, or null if none is in the search index.
+  searchableVersion: number | null
+}
+
+export interface DocumentVersion {
+  version: number
+  originalFileName: string
+  fileSizeBytes: number
+  uploadedBy: string
+  uploadedByName: string
+  uploadedAt: string
+  status: DocumentStatus
+  chunkCount: number
+  indexingStartedAt: string | null
+  indexedAt: string | null
+  failedAt: string | null
+  errorMessage: string | null
+}
+
+// Data of GET /api/admin/knowledge-documents/:documentId.
+export interface KnowledgeDocumentDetail extends KnowledgeDocument {
+  previousVersions: DocumentVersion[]
 }
 
 export interface DocumentFilters {

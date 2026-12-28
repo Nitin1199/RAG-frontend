@@ -1,5 +1,11 @@
 import type { ApiSuccess } from '@/types/api'
-import type { AccessLevel, DocumentFilters, DocumentPage, UploadedDocument } from '@/types/knowledge'
+import type {
+  AccessLevel,
+  DocumentFilters,
+  DocumentPage,
+  KnowledgeDocumentDetail,
+  UploadedDocument,
+} from '@/types/knowledge'
 import { api } from './axiosInstance'
 
 // Longer than usual: the server stores the file before it answers.
@@ -39,4 +45,26 @@ export async function listKnowledgeDocuments(
     params: { ...filters, limit, ...(continuationToken && { continuationToken }) },
   })
   return data.data
+}
+
+const documentPath = (documentId: string) => `/api/admin/knowledge-documents/${encodeURIComponent(documentId)}`
+
+export async function getKnowledgeDocument(documentId: string): Promise<KnowledgeDocumentDetail> {
+  const { data } = await api.get<ApiSuccess<KnowledgeDocumentDetail>>(documentPath(documentId))
+  return data.data
+}
+
+export async function reindexKnowledgeDocument(documentId: string): Promise<void> {
+  await api.post(`${documentPath(documentId)}/reindex`)
+}
+
+export async function uploadDocumentVersion(documentId: string, file: File): Promise<void> {
+  const body = new FormData()
+  body.append('file', file)
+  await api.post(`${documentPath(documentId)}/versions`, body, { timeout: UPLOAD_TIMEOUT_MS })
+}
+
+// Removing chunks can be retried by the server, so this can take a while.
+export async function deleteKnowledgeDocument(documentId: string): Promise<void> {
+  await api.delete(documentPath(documentId), { timeout: UPLOAD_TIMEOUT_MS })
 }
