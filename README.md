@@ -36,6 +36,7 @@ If reload still signs you out, look for **Failed Silent Auth** in the Auth0 tena
 ```bash
 npm run build   # type-check and production build
 npm run lint
+npm test        # upload form rules
 ```
 
 ## Layout
@@ -58,5 +59,7 @@ Only UI preferences (theme, sidebar state) are kept in `localStorage`.
 ## Status
 
 All five phases are built: sign-in, chat, saved conversations and user administration.
+
+The Knowledge Base page (`/admin/knowledge`) lists and uploads documents. While any listed document is waiting or processing, the list is read again every 10 seconds. The backend has no retry or delete endpoint yet.
 
 Administration needs the backend's `status=active` user list. Dashboard counts are made by reading the user lists, because there is no count endpoint.

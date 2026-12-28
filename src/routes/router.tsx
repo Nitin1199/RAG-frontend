@@ -3,6 +3,7 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { AccessCatalogPage } from '@/pages/AccessCatalogPage'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
 import { ChatPage } from '@/pages/ChatPage'
+import { KnowledgeBasePage } from '@/pages/KnowledgeBasePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorPage } from '@/pages/RouteErrorPage'
 import { SettingsPage } from '@/pages/SettingsPage'
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'admin', element: <AdminDashboardPage />, handle: title('Admin Dashboard') },
                   { path: 'admin/users', element: <UserManagementPage />, handle: title('User Management') },
+                  { path: 'admin/knowledge', element: <KnowledgeBasePage />, handle: title('Knowledge Base') },
                   { path: 'admin/access', element: <AccessCatalogPage />, handle: title('Units & Groups') },
                 ],
               },
