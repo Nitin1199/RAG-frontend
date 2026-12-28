@@ -15,7 +15,7 @@ import type { KnowledgeDocument, KnowledgeDocumentDetail } from '@/types/knowled
 import type { DocumentAction } from './DocumentMenu'
 import { accessLevelLabels, formatDate, searchableText, uploaderName } from './labels'
 import { StatusBadge } from './StatusBadge'
-import { Timeline } from './Timeline'
+import { StatusHistory } from './StatusHistory'
 import { canDelete, canProcessAgain, unavailableReason } from './timeline'
 import { formatFileSize } from './uploadForm'
 
@@ -87,14 +87,19 @@ export function DocumentDialog(props: DocumentDialogProps) {
             )}
 
             <section className="flex flex-col gap-2 rounded-xl border p-3">
-              <div>
+              <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <StatusBadge status={document.status} />
-              </div>
-              <Timeline document={document} />
+                Since {formatDate(document.statusSince)}
+              </p>
               {document.errorMessage && <p className="text-sm break-words text-destructive">{document.errorMessage}</p>}
               {searchableText(document) && (
                 <p className="text-xs text-muted-foreground">{searchableText(document)}</p>
               )}
+            </section>
+
+            <section className="flex flex-col gap-2">
+              <h3 className="text-sm font-semibold">Status history</h3>
+              <StatusHistory entries={document.statusHistory} />
             </section>
 
             <dl className="grid gap-3 sm:grid-cols-2">
@@ -121,13 +126,6 @@ export function DocumentDialog(props: DocumentDialogProps) {
                         Uploaded {formatDate(version.uploadedAt)} by {uploaderName(version)} ·{' '}
                         {formatFileSize(version.fileSizeBytes)}
                       </p>
-                      <p className="text-muted-foreground">
-                        Indexing started {version.indexingStartedAt ? formatDate(version.indexingStartedAt) : '—'} ·{' '}
-                        {version.failedAt
-                          ? `Failed ${formatDate(version.failedAt)}`
-                          : `Indexed ${version.indexedAt ? formatDate(version.indexedAt) : '—'}`}
-                      </p>
-                      {version.errorMessage && <p className="break-words text-destructive">{version.errorMessage}</p>}
                     </li>
                   ))}
                 </ul>

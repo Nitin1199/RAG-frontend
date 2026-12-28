@@ -17,6 +17,8 @@ export interface UploadedDocument {
 
 // An item of GET /api/admin/knowledge-documents.
 export interface KnowledgeDocument extends UploadedDocument {
+  // When the current status began.
+  statusSince: string
   description: string
   originalFileName: string
   fileSizeBytes: number
@@ -57,8 +59,22 @@ export interface DocumentVersion {
   errorMessage: string | null
 }
 
+// One status change.
+export interface StatusEntry {
+  status: DocumentStatus
+  at: string
+  version: number
+  // Why the document became PENDING.
+  event: 'uploaded' | 'new-version' | 'reindex' | 'released' | null
+  // Empty for the background worker.
+  byName: string
+  errorMessage: string | null
+}
+
 // Data of GET /api/admin/knowledge-documents/:documentId.
 export interface KnowledgeDocumentDetail extends KnowledgeDocument {
+  // Oldest first.
+  statusHistory: StatusEntry[]
   previousVersions: DocumentVersion[]
 }
 

@@ -1,47 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canDelete, canProcessAgain, formatDuration, timeline, type TimedDocument } from '../src/components/knowledge/timeline.ts'
+import { canDelete, canProcessAgain, formatDuration, stepDelay, stepLabel } from '../src/components/knowledge/timeline.ts'
+import type { StatusEntry } from '../src/types/knowledge.ts'
 
-const base: TimedDocument = {
-  status: 'INDEXED',
-  versionUploadedAt: '2026-01-01T10:00:00Z',
-  queuedAt: null,
-  indexingStartedAt: '2026-01-01T10:00:08Z',
-  indexedAt: '2026-01-01T10:00:49Z',
-  failedAt: null,
-  deletedAt: null,
-}
-const summary = (document: TimedDocument) =>
-  timeline(document).map(({ label, state, note }) => [label, state, note])
-
-test('shows waiting and processing durations', () => {
-  assert.deepEqual(summary(base), [
-    ['Uploaded', 'done', undefined],
-    ['Indexing started', 'done', 'waited 8s'],
-    ['Indexed', 'done', 'took 41s'],
-  ])
+const entry = (status: StatusEntry['status'], at: string, rest: Partial<StatusEntry> = {}): StatusEntry => ({
+  status,
+  at: `2026-01-01T${at}Z`,
+  version: 1,
+  event: null,
+  byName: '',
+  errorMessage: null,
+  ...rest,
 })
 
-test('measures the wait after a reindex from the request', () => {
-  const steps = summary({ ...base, queuedAt: '2026-01-01T10:00:05Z' })
-  assert.deepEqual(steps[2], ['Indexing started', 'done', 'waited 3s'])
+test('names each step', () => {
+  assert.equal(stepLabel(entry('PENDING', '10:00:00', { event: 'reindex' })), 'Reindex requested')
+  assert.equal(stepLabel(entry('PENDING', '10:00:00', { event: 'new-version' })), 'New version uploaded')
+  assert.equal(stepLabel(entry('PROCESSING', '10:00:00')), 'Indexing started')
+  assert.equal(stepLabel(entry('DELETED', '10:00:00')), 'Deleted')
 })
 
-test('shows what has not happened yet', () => {
-  const pending = summary({ ...base, status: 'PENDING', indexingStartedAt: null, indexedAt: null })
-  assert.deepEqual(pending.map((step) => step[1]), ['done', 'active', 'waiting'])
-})
-
-test('says when a time was not recorded', () => {
-  const steps = summary({ ...base, indexingStartedAt: null })
-  assert.deepEqual(steps[1], ['Indexing started', 'done', 'Not recorded'])
-})
-
-test('shows failure and deletion', () => {
-  const failed = summary({ ...base, status: 'FAILED', indexedAt: null, failedAt: '2026-01-01T10:02:13Z' })
-  assert.deepEqual(failed.at(-1), ['Failed', 'failed', 'took 2m 5s'])
-  const deleted = summary({ ...base, status: 'DELETED', deletedAt: '2026-01-02T10:00:00Z' })
-  assert.equal(deleted.at(-1)![0], 'Deleted')
+test('times a step from the one before, but not a request', () => {
+  const started = entry('PROCESSING', '10:00:00')
+  assert.equal(stepDelay(started, entry('INDEXED', '10:00:41')), '41s')
+  assert.equal(stepDelay(started, entry('PENDING', '11:00:00', { event: 'reindex' })), undefined)
+  assert.equal(stepDelay(undefined, started), undefined)
 })
 
 test('allows actions by status', () => {

@@ -16,7 +16,7 @@ export const statusLabels: Record<DocumentStatus, string> = {
   DELETED: 'Deleted',
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 export const formatDate = (value: string) => dateFormat.format(new Date(value))
 
 export const uploaderName = ({ uploadedByName, uploadedBy }: { uploadedByName: string; uploadedBy: string }) =>

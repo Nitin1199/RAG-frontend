@@ -10,10 +10,9 @@ import { StateMessage } from '@/components/common/StateMessage'
 import { DocumentDialog } from '@/components/knowledge/DocumentDialog'
 import { DocumentMenu, type DocumentAction } from '@/components/knowledge/DocumentMenu'
 import { FilterMenu } from '@/components/knowledge/FilterMenu'
-import { accessLevelLabels, searchableText, statusLabels, uploaderName } from '@/components/knowledge/labels'
+import { accessLevelLabels, formatDate, searchableText, statusLabels, uploaderName } from '@/components/knowledge/labels'
 import { NewVersionDialog } from '@/components/knowledge/NewVersionDialog'
 import { StatusBadge } from '@/components/knowledge/StatusBadge'
-import { Timeline } from '@/components/knowledge/Timeline'
 import { UploadDocumentDialog } from '@/components/knowledge/UploadDocumentDialog'
 import { useDocument } from '@/components/knowledge/useDocument'
 import { useDocumentList } from '@/components/knowledge/useDocumentList'
@@ -40,7 +39,7 @@ import {
 } from '@/types/knowledge'
 
 const SEARCH_DELAY_MS = 300
-const COLUMNS = ['Document', 'Status', 'Progress']
+const COLUMNS = ['Document', 'Status']
 
 export function KnowledgeBasePage() {
   const [filters, setFilters] = useState<DocumentFilters>({})
@@ -225,15 +224,15 @@ export function KnowledgeBasePage() {
         )
       ) : (
         <div className="relative overflow-x-auto rounded-xl border bg-card">
-          <table className="w-full min-w-3xl text-left text-sm">
+          <table className="w-full min-w-xl table-fixed text-left text-sm">
             <thead className="border-b text-xs text-muted-foreground">
               <tr>
                 {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className="px-4 py-2 font-medium">
+                  <th key={column} scope="col" className={column === 'Document' ? 'w-3/5 px-4 py-2 font-medium' : 'px-4 py-2 font-medium'}>
                     {column}
                   </th>
                 ))}
-                <th scope="col" className="px-2 py-2">
+                <th scope="col" className="w-14 px-2 py-2">
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -241,7 +240,7 @@ export function KnowledgeBasePage() {
             <tbody className="divide-y">
               {list.documents.map((document) => (
                 <tr key={document.documentId} className="align-top">
-                  <td className="w-1/4 max-w-56 px-4 py-3">
+                  <td className="px-4 py-3">
                     <p className="flex items-center gap-2">
                       <button
                         type="button"
@@ -264,8 +263,9 @@ export function KnowledgeBasePage() {
                     </p>
                     <p className="truncate text-xs text-muted-foreground">By {uploaderName(document)}</p>
                   </td>
-                  <td className="max-w-48 px-4 py-3">
+                  <td className="px-4 py-3">
                     <StatusBadge status={document.status} />
+                    <p className="mt-1 text-xs text-muted-foreground">Since {formatDate(document.statusSince)}</p>
                     {document.errorMessage && (
                       <p className="mt-1 line-clamp-2 text-xs break-words text-destructive" title={document.errorMessage}>
                         {document.errorMessage}
@@ -274,9 +274,6 @@ export function KnowledgeBasePage() {
                     {searchableText(document) && (
                       <p className="mt-1 text-xs text-muted-foreground">{searchableText(document)}</p>
                     )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Timeline document={document} />
                   </td>
                   <td className="px-2 py-2 text-right">
                     <DocumentMenu document={document} onAction={act} />
