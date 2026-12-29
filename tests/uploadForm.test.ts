@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import {
   contentTypeFor,
   fileError,
-  MAX_FILE_BYTES,
+  formatFileSize,
   uploadErrors,
   type UploadValues,
 } from '../src/components/knowledge/uploadForm.ts'
@@ -17,17 +17,33 @@ const valid: UploadValues = {
   accessGroups: [],
 }
 
-test('accepts .txt and .md in any case, with the type the backend expects', () => {
-  assert.equal(contentTypeFor('a.TXT'), 'text/plain')
-  assert.equal(contentTypeFor('a.b.Md'), 'text/markdown')
-  assert.equal(fileError({ name: 'a.md', size: MAX_FILE_BYTES }), undefined)
+const MB = 1024 * 1024
+const types = [
+  ['a.TXT', 'text/plain', 1],
+  ['a.b.Md', 'text/markdown', 1],
+  ['a.PDF', 'application/pdf', 4],
+  ['a.Docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 4],
+] as const
+
+test('accepts each type in any case, with the type the backend expects, up to its limit', () => {
+  for (const [name, contentType, limit] of types) {
+    assert.equal(contentTypeFor(name), contentType)
+    assert.equal(fileError({ name, size: limit * MB }), undefined)
+    assert.equal(fileError({ name, size: limit * MB + 1 }), `The file is larger than ${limit} MB.`)
+  }
 })
 
-test('refuses other types, empty files and files over 1 MB', () => {
-  assert.match(fileError({ name: 'a.pdf', size: 1 })!, /\.txt and \.md/)
-  assert.match(fileError({ name: 'txt', size: 1 })!, /\.txt and \.md/)
-  assert.match(fileError({ name: 'a.txt', size: 0 })!, /empty/)
-  assert.match(fileError({ name: 'a.txt', size: MAX_FILE_BYTES + 1 })!, /1 MB/)
+test('refuses other types and empty files', () => {
+  for (const name of ['a.doc', 'a.pdf.exe', 'txt']) {
+    assert.match(fileError({ name, size: 1 })!, /\.txt, \.md, \.pdf and \.docx/)
+  }
+  assert.match(fileError({ name: 'a.pdf', size: 0 })!, /empty/)
+})
+
+test('formats sizes in bytes, KB and MB', () => {
+  assert.equal(formatFileSize(512), '512 B')
+  assert.equal(formatFileSize(1536), '1.5 KB')
+  assert.equal(formatFileSize(3 * MB), '3.00 MB')
 })
 
 test('requires a file, title, business unit and access level', () => {

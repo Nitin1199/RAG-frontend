@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { KnowledgeDocument } from '@/types/knowledge'
-import { contentTypeFor, fileError, formatFileSize } from './uploadForm'
+import { ACCEPTED_FILES, contentTypeFor, FILE_HELP, fileError, formatFileSize } from './uploadForm'
 
 interface NewVersionDialogProps {
   document: KnowledgeDocument
@@ -72,11 +72,11 @@ export function NewVersionDialog({ document, onUploaded, onClose, onCloseAutoFoc
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} noValidate>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="versionFile">File (.txt or .md, up to 1 MB)</Label>
+            <Label htmlFor="versionFile">File ({FILE_HELP})</Label>
             <Input
               id="versionFile"
               type="file"
-              accept=".txt,.md"
+              accept={ACCEPTED_FILES}
               disabled={isSaving}
               aria-invalid={Boolean(error)}
               onChange={(event) => {

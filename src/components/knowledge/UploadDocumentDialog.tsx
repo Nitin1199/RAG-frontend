@@ -24,7 +24,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { ACCESS_LEVELS, type AccessLevel, type UploadedDocument } from '@/types/knowledge'
 import { accessLevelLabels } from './labels'
 import {
+  ACCEPTED_FILES,
   contentTypeFor,
+  FILE_HELP,
   fileError,
   formatFileSize,
   MAX_DESCRIPTION_LENGTH,
@@ -143,7 +145,7 @@ export function UploadDocumentDialog({ onUploaded, onClose, onCloseAutoFocus }: 
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Upload document</DialogTitle>
-          <DialogDescription>A .txt or .md file, up to 1 MB. It is processed after the upload.</DialogDescription>
+          <DialogDescription>Accepts {FILE_HELP}. It is processed after the upload.</DialogDescription>
         </DialogHeader>
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)} noValidate>
@@ -152,7 +154,7 @@ export function UploadDocumentDialog({ onUploaded, onClose, onCloseAutoFocus }: 
             <Input
               id="file"
               type="file"
-              accept=".txt,.md"
+              accept={ACCEPTED_FILES}
               disabled={isSaving}
               onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
               {...invalid('file')}
