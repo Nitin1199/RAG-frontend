@@ -5,6 +5,7 @@ export interface ApiSuccess<T> {
 
 export interface ApiFailure {
   success: false
+  code?: string
   message?: string
   errors?: { field: string; message: string }[]
 }

@@ -69,7 +69,7 @@ export function ChatThread({ messages, emptyState, isLoading, isResponding, erro
           ) : (
             messages.map((message) =>
               message.role === 'user' ? (
-                <UserMessage key={message.id} content={message.content} />
+                <UserMessage key={message.id} content={message.content} delivery={message.delivery} />
               ) : (
                 <AssistantMessage key={message.id} message={message} />
               ),

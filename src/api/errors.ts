@@ -14,18 +14,22 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status: number | undefined
   readonly fieldErrors: { field: string; message: string }[]
+  // The backend's stable code, where it sends one.
+  readonly code: string | undefined
 
   constructor(
     kind: ApiErrorKind,
     message: string,
     status?: number,
     fieldErrors: { field: string; message: string }[] = [],
+    code?: string,
   ) {
     super(message)
     this.name = 'ApiError'
     this.kind = kind
     this.status = status
     this.fieldErrors = fieldErrors
+    this.code = code
   }
 }
 
@@ -50,6 +54,7 @@ export function toApiError(error: unknown): ApiError {
       data?.message ?? 'The request failed.',
       status,
       data?.errors ?? [],
+      data?.code,
     )
   }
 

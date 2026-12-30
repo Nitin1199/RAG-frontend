@@ -3,15 +3,16 @@ import { askQuestion } from '@/api/chatApi'
 import { createConversation, getConversation } from '@/api/conversationApi'
 import { toApiError, type ApiError } from '@/api/errors'
 import { useConversations } from '@/hooks/useConversations'
+import { replyIdFor, userMessageIdFor } from '@/lib/submission'
 import type { ChatMessage } from '@/types/chat'
 import { ChatContext, type ChatContextValue, type Thread } from './chatContext'
 
 let localId = 0
 const localMessage = (message: Omit<ChatMessage, 'id'>): ChatMessage => ({ ...message, id: `local-${++localId}` })
 
-function failureText(error: ApiError, saved: boolean) {
-  const detail = error.fieldErrors[0]?.message ?? error.message
-  return saved ? `${detail} Your question was saved, so retrying adds it again.` : detail
+function failureText(error: ApiError) {
+  if (error.code === 'PII_REDACTION_FAILED') return 'Your question could not be processed. Please try again.'
+  return error.fieldErrors[0]?.message ?? error.message
 }
 
 // Chat state lives above the pages, so an answer still arrives (and a second
@@ -57,49 +58,110 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   )
 
   const deliver = useCallback(
-    async (id: string, question: string) => {
-      const before = new Set(store.current[id]?.messages.map((message) => message.id))
-      update(id, ({ failure: _failure, ...thread }) => ({
-        ...thread,
-        messages: [...thread.messages, localMessage({ role: 'user', content: question })],
-        isResponding: true,
-      }))
+    async (id: string, question: string, key: string) => {
+      const savedId = await userMessageIdFor(key)
+      const replyId = replyIdFor(savedId)
+      const holds = (messages: ChatMessage[], messageId: string) =>
+        messages.some((message) => message.id === messageId)
+      const asking = localMessage({ role: 'user', content: question })
+      // An earlier attempt of this question may have reached the server.
+      const previous = store.current[id]
+      const uncertain =
+        previous?.failure?.key === key && previous.messages.some((message) => message.delivery === 'unconfirmed')
 
-      try {
-        const { answer, sources, truncated } = await askQuestion(id, question)
+      update(id, ({ failure: _failure, ...thread }) => {
+        const messages = thread.messages.filter((message) => !message.delivery)
+        return {
+          ...thread,
+          messages: holds(messages, savedId) ? messages : [...messages, asking],
+          isResponding: true,
+        }
+      })
+
+      const show = (messages: ChatMessage[]) =>
+        update(id, ({ needsSync: _needsSync, ...thread }) => ({ ...thread, messages }))
+      const done = () => update(id, (thread) => ({ ...thread, isResponding: false }))
+      const fail = (error: ApiError) =>
         update(id, (thread) => ({
           ...thread,
-          messages: [...thread.messages, localMessage({ role: 'assistant', content: answer, sources, truncated })],
+          isResponding: false,
+          failure: { question, key, message: failureText(error) },
+        }))
+      // Marks the question as unanswered, unless the thread holds it as saved.
+      const mark = (delivery: NonNullable<ChatMessage['delivery']>) =>
+        update(id, (thread) => ({
+          ...thread,
+          messages: thread.messages.map((message) => (message.id === asking.id ? { ...message, delivery } : message)),
+          ...(delivery === 'unconfirmed' && { needsSync: true }),
+        }))
+
+      // Catch up first: the answer may already be there.
+      if (store.current[id]?.needsSync) {
+        try {
+          const { messages } = await getConversation(id)
+          if (holds(messages, replyId)) {
+            show(messages)
+            done()
+            return
+          }
+          show(holds(messages, savedId) ? messages : [...messages, asking])
+        } catch (error) {
+          mark(uncertain ? 'unconfirmed' : 'not-sent')
+          fail(toApiError(error))
+          return
+        }
+      }
+
+      try {
+        const response = await askQuestion(id, question, key)
+        const { userMessageId, assistantMessageId, answer, sources, truncated } = response
+        const replaced = new Set([asking.id, userMessageId, assistantMessageId])
+        update(id, (thread) => ({
+          ...thread,
+          messages: [
+            ...thread.messages.filter((message) => !replaced.has(message.id)),
+            // As stored, which is redacted if the backend redacts.
+            { id: userMessageId, role: 'user', content: response.question },
+            { id: assistantMessageId, role: 'assistant', content: answer, sources, truncated },
+          ],
           isResponding: false,
         }))
       } catch (error) {
         const apiError = toApiError(error)
+        // Without a response, the server may still be working on it.
+        const lost = apiError.kind === 'network'
         // The backend saves the question before answering, and may even have
         // saved an answer, so show what it actually holds before offering retry.
         const messages = await getConversation(id).then(
           (conversation) => conversation.messages,
           () => null,
         )
-        const added = messages?.filter((message) => !before.has(message.id)) ?? []
-        const asked = added.findLastIndex((message) => message.role === 'user' && message.content === question)
-        const answered = asked >= 0 && added.slice(asked + 1).some((message) => message.role === 'assistant')
 
-        update(id, (thread) => ({
-          ...thread,
-          messages: messages ?? thread.messages,
-          isResponding: false,
-          ...(!answered && { failure: { question, message: failureText(apiError, asked >= 0) } }),
-        }))
+        if (!messages) {
+          const refused = apiError.code === 'PII_REDACTION_FAILED' && !uncertain
+          mark(refused ? 'not-sent' : 'unconfirmed')
+          fail(apiError)
+        } else if (holds(messages, replyId)) {
+          show(messages)
+          done()
+        } else if (holds(messages, savedId)) {
+          show(messages)
+          fail(apiError)
+        } else {
+          show([...messages, asking])
+          mark(lost ? 'unconfirmed' : 'not-sent')
+          fail(apiError)
+        }
       }
     },
     [update],
   )
 
   const send = useCallback(
-    (id: string, question: string) => {
+    (id: string, question: string, key: string = crypto.randomUUID()) => {
       if (inFlight.current.has(id) || store.current[id]?.load !== 'ready') return
       inFlight.current.add(id)
-      void deliver(id, question).finally(() => {
+      void deliver(id, question, key).finally(() => {
         inFlight.current.delete(id)
         // Picks up the new title and order.
         void reloadList()

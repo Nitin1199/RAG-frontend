@@ -7,8 +7,10 @@ export interface Thread {
   load: 'loading' | 'ready' | 'error' | 'not-found'
   loadError?: string
   isResponding: boolean
+  // The server may hold messages this thread does not.
+  needsSync?: boolean
   // Set when the last question got no answer.
-  failure?: { question: string; message: string }
+  failure?: { question: string; message: string; key: string }
 }
 
 export interface ChatContextValue {
@@ -17,7 +19,8 @@ export interface ChatContextValue {
   open: (id: string) => void
   // Creates a conversation, starts the question in it and returns its ID.
   start: (question: string) => Promise<string>
-  send: (id: string, question: string) => void
+  // Pass the key of a failed question to retry it. Without one it is new.
+  send: (id: string, question: string, key?: string) => void
   forget: (id: string) => void
 }
 

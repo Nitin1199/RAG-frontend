@@ -36,7 +36,7 @@ If reload still signs you out, look for **Failed Silent Auth** in the Auth0 tena
 ```bash
 npm run build   # type-check and production build
 npm run lint
-npm test        # upload form rules
+npm test        # unit tests (Node) and chat component tests (Vitest)
 ```
 
 ## Layout

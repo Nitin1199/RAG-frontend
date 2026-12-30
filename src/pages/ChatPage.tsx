@@ -49,10 +49,15 @@ function NewChat() {
     }
   }
 
+  // The question stays visible if the conversation could not be created.
+  const asked = pending ?? failure?.question
+
   return (
     <div className="flex h-full flex-col">
       <ChatThread
-        messages={pending ? [{ id: 'pending', role: 'user', content: pending }] : []}
+        messages={
+          asked ? [{ id: 'pending', role: 'user', content: asked, ...(failure && { delivery: 'not-sent' as const }) }] : []
+        }
         isResponding={pending !== null}
         error={failure?.message ?? null}
         onRetry={failure ? () => void send(failure.question) : undefined}
@@ -114,7 +119,7 @@ function Conversation({ id }: { id: string }) {
         isLoading={!thread || thread.load === 'loading'}
         isResponding={thread?.isResponding ?? false}
         error={loadFailed ? thread.loadError : failure?.message}
-        onRetry={loadFailed ? () => open(id) : failure ? () => send(id, failure.question) : undefined}
+        onRetry={loadFailed ? () => open(id) : failure ? () => send(id, failure.question, failure.key) : undefined}
         notice={
           thread && thread.messages.length >= MAX_LOADED_MESSAGES
             ? `Only the latest ${MAX_LOADED_MESSAGES} messages are shown.`
