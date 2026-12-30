@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { KnowledgeDocument, KnowledgeDocumentDetail } from '@/types/knowledge'
 import type { DocumentAction } from './DocumentMenu'
 import { accessLevelLabels, formatDate, searchableText, uploaderName } from './labels'
-import { StatusBadge } from './StatusBadge'
+import { ReplacedBadge, StatusBadge } from './StatusBadge'
 import { StatusHistory } from './StatusHistory'
 import { canDelete, canProcessAgain, unavailableReason } from './timeline'
 import { formatFileSize } from './uploadForm'
@@ -120,7 +120,11 @@ export function DocumentDialog(props: DocumentDialogProps) {
                       <p className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">Version {version.version}</span>
                         <span className="min-w-0 break-all text-muted-foreground">{version.originalFileName}</span>
-                        <StatusBadge status={version.status} />
+                        {version.status === 'INDEXED' && version.version !== document.searchableVersion ? (
+                          <ReplacedBadge />
+                        ) : (
+                          <StatusBadge status={version.status} />
+                        )}
                       </p>
                       <p className="text-muted-foreground">
                         Uploaded {formatDate(version.uploadedAt)} by {uploaderName(version)} ·{' '}

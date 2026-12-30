@@ -11,9 +11,16 @@ const styles: Record<DocumentStatus, string> = {
   DELETED: 'bg-muted text-muted-foreground line-through',
 }
 
+const badge = 'inline-block rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap'
+
+// For an earlier version that was indexed, but whose chunks are gone.
+export function ReplacedBadge() {
+  return <span className={cn(badge, 'bg-muted text-muted-foreground')}>Replaced</span>
+}
+
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   return (
-    <span className={cn('inline-block rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap', styles[status])}>
+    <span className={cn(badge, styles[status])}>
       {statusLabels[status]}
     </span>
   )
