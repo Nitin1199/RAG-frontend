@@ -130,6 +130,24 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('a reopened conversation', () => {
+  const UNAVAILABLE = 'This answer is unavailable because it may rely on documents you can no longer access.'
+
+  it('shows a withheld answer in its place, without sources', async () => {
+    save('user', 'Leave?')
+    server.push({ id: 'a1', role: 'assistant', content: 'Ten days', sources: SOURCES })
+    save('user', 'Launch code?')
+    save('assistant', UNAVAILABLE)
+    open()
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeTruthy()
+    expect(questions()).toEqual(['Leave?', 'Launch code?'])
+    expect(answers()).toHaveLength(2)
+    // Only the readable answer lists its source.
+    expect(screen.getAllByText('Leave policy')).toHaveLength(1)
+  })
+})
+
 describe('a successful question', () => {
   // The off and detect modes both return the question unchanged.
   it('is shown once, as typed, with the answer and sources', async () => {
